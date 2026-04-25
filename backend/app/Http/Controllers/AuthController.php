@@ -16,6 +16,7 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+    
         $request->validate([
             'name' => ['required', 'string'],
             'email' => ['required', 'string', 'email', 'unique:users,email'],
@@ -23,7 +24,16 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $image_url = $request->file('profile_image')->store('users', 'public');
+        // make sure file exists
+        if (!$request->hasFile('profile_image')) {
+            return response()->json([
+                'message' => 'No file received',
+            ], 422);
+        }
+
+        $image = $request->file('profile_image');
+
+        $image_url = $image->store('users', 'public');
 
         User::create([
             'name' => $request->name,
@@ -47,7 +57,9 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'The provided credentials are incorrect.'], 422);
+            return response()->json([
+                'message' => 'The provided credentials are incorrect.'
+            ], 422);
         }
 
         $token = $user->createToken('token')->plainTextToken;
@@ -60,9 +72,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $user = $request->user();
-
-        $user->currentAccessToken()->delete();
+        $request->user()->currentAccessToken()->delete();
 
         return response()->json([
             'message' => 'Logout successfully!'

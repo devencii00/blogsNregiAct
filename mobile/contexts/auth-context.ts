@@ -43,41 +43,45 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 
-  login: async (data) => {
-    try {
-      const response = await axios.post("/login", data);
-      await setToken(response.data.token);
-      get().getUser();
-    } catch (error) {
-      console.log(error);
-    }
-  },
+login: async (data) => {
+  try {
+    const response = await axios.post("/login", data);
+    await setToken(response.data.token);
+    await get().getUser();
+    router.replace("/(default)/(tabs)/home"); 
+  } catch (error: any) {
+    
+    throw error;
+  }
+},
 
- register: async (data) => {
+register: async (data) => {
   try {
     const formData = new FormData();
-    formData.append('name', data.name);
-    formData.append('email', data.email);
-    formData.append('password', data.password);
-    formData.append('password_confirmation', data.password_confirmation);
 
-    if (data.profile_image && typeof data.profile_image !== 'string') {
-      
-      const response = await fetch(data.profile_image.uri);
+    formData.append("name", data.name);
+    formData.append("email", data.email);
+    formData.append("password", data.password);
+    formData.append("password_confirmation", data.password_confirmation);
+
+    if (data.profile_image) {
+      const uri =
+        typeof data.profile_image === "string"
+          ? data.profile_image
+          : data.profile_image.uri;
+
+      const response = await fetch(uri);
       const blob = await response.blob();
-      const fileType = data.profile_image.uri.split('.').pop()?.toLowerCase() || 'jpg';
-      
-      formData.append('profile_image', blob, `profile.${fileType}`);
+
+      formData.append("profile_image", blob, "profile.jpg");
     }
 
-    const response = await axios.post("/register", formData, {
-      headers: { "Content-Type": "multipart/form-data" }
-    });
+    const res = await axios.post("/register", formData);
 
-    Alert.alert("Success", response.data.message);
-    router.navigate("/login");
+    return res.data;
+
   } catch (error: any) {
-   
+    console.log("REGISTER ERROR:", error.response?.data);
     throw error;
   }
 },
